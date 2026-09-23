@@ -6,9 +6,9 @@ description: Comment commands for the Retask CLI.
 <!-- AUTO-GENERATED from `retask help-llm`. Do not edit by hand; run `yarn gen:cli`. -->
 ## `retask comment list`
 
-List comments on a task (all comments — top-level and replies — by default). Requires workspace context (--workspace-id or NWEB_WORKSPACE_ID). --task is the task ID (mapped to the task NRN). Pass --parent-comment-id to list only the replies under a specific comment. --created-by filters by author user NRN (repeatable, format: nweb:auth:user:<id>, obtainable from retask auth whoami user_nrn). --sort: default, created-asc, created-desc
+List comments on a task (all comments — top-level and replies — by default). Requires workspace context (--workspace-id or NWEB_WORKSPACE_ID). --task is the task ID (mapped to the task NRN). Pass --parent-comment-id to list only the replies under a specific comment. --created-by filters by author user NRN (repeatable, format: nweb:auth:user:<id>, obtainable from retask auth whoami user_nrn). --sort: default, created-asc, created-desc. --fields keeps only the listed output fields, in order (@short: comment_id, workspace_id, body)
 
-**Flags:** `--task`, `--parent-comment-id`, `--sort`, `--created-by`
+**Flags:** `--task`, `--parent-comment-id`, `--sort`, `--created-by`, `--fields`
 
 ```bash
 retask comment list --task <task-id>

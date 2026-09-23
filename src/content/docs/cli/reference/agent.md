@@ -6,9 +6,9 @@ description: Agent commands for the Retask CLI.
 <!-- AUTO-GENERATED from `retask help-llm`. Do not edit by hand; run `yarn gen:cli`. -->
 ## `retask agent list`
 
-List agents
+List agents. --fields keeps only the listed output fields, in order (@short: agent_id, workspace_id, name)
 
-**Flags:** `--role`
+**Flags:** `--role`, `--fields`
 
 ```bash
 retask agent list --role ROLE_TASK_PROCESSOR

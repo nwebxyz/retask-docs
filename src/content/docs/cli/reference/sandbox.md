@@ -6,12 +6,12 @@ description: Sandbox commands for the Retask CLI.
 <!-- AUTO-GENERATED from `retask help-llm`. Do not edit by hand; run `yarn gen:cli`. -->
 ## `retask sandbox list`
 
-List sandboxes
+List sandboxes. --fields keeps only the listed output fields, in order (@short: sandbox_id, workspace_id, name)
 
-**Flags:** `--status`, `--type`
+**Flags:** `--status`, `--type`, `--fields`
 
 ```bash
-retask sandbox list --type PRIVATE
+retask sandbox list --type PRIVATE --fields @short,status
 ```
 
 ## `retask sandbox get`
@@ -60,9 +60,9 @@ retask sandbox delete <sandbox-id>
 
 ## `retask sandbox session list`
 
-List sessions
+List sessions. --fields keeps only the listed output fields, in order (@short: session_id, workspace_id, name)
 
-**Flags:** `--sandbox-id`, `--status`
+**Flags:** `--sandbox-id`, `--status`, `--fields`
 
 ```bash
 retask sandbox session list --sandbox-id <sb-id>
@@ -114,9 +114,9 @@ retask sandbox session delete <session-id>
 
 ## `retask sandbox connect`
 
-Connect this machine as a Private VM sandbox (long-running). Logs go to the TUI (stderr when headless) and to retask.log in the current folder, which rotates into retask.log.1 ... retask.log.N. Session folders are created in the current directory and recorded in sandbox_<sandbox-id>.json. Stopping a session, the sandbox, or this command leaves folders on disk; --retention deletes those older than its window (checked hourly), and "off" disables it. Live sessions are never deleted
+Connect this machine as a Private VM sandbox (long-running). Logs go to the TUI (stderr when headless) and to retask.log in the current folder, which rotates into retask.log.1 ... retask.log.N. Session folders are created in the current directory and recorded in sandbox_<sandbox-id>.json. Stopping a session, the sandbox, or this command leaves folders on disk; --retention deletes those older than its window (checked hourly), and "off" disables it. Live sessions are never deleted. With --auto-upgrade 1h (default), it runs "retask upgrade" as its first step, then re-checks on that interval and upgrades+restarts itself once no session is active; "off" disables it
 
-**Flags:** `--mode`, `--auto-open`, `--no-auto-respond`, `--retention`, `--session-buffer`, `--log-file`, `--no-log-file`, `--log-max-size`, `--log-backups`, `--no-log-path`
+**Flags:** `--mode`, `--auto-open`, `--no-auto-respond`, `--retention`, `--session-buffer`, `--auto-upgrade`, `--log-file`, `--no-log-file`, `--log-max-size`, `--log-backups`, `--no-log-path`
 
 ```bash
 retask sandbox connect <sandbox-id> --retention 30d

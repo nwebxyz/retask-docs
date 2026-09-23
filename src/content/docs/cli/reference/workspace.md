@@ -6,7 +6,9 @@ description: Workspace commands for the Retask CLI.
 <!-- AUTO-GENERATED from `retask help-llm`. Do not edit by hand; run `yarn gen:cli`. -->
 ## `retask workspace list`
 
-List workspaces accessible to the user
+List workspaces accessible to the user. --fields keeps only the listed output fields, in order (@short: workspace_id, name)
+
+**Flags:** `--fields`
 
 ```bash
 retask workspace list
@@ -50,7 +52,9 @@ retask workspace delete <workspace-id>
 
 ## `retask workspace member list`
 
-List workspace members
+List workspace members. --fields keeps only the listed output fields, in order (@short: workspace_member_id, workspace_id, display_name)
+
+**Flags:** `--fields`
 
 ```bash
 retask workspace member list <workspace-id>

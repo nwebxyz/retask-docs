@@ -6,9 +6,9 @@ description: Project commands for the Retask CLI.
 <!-- AUTO-GENERATED from `retask help-llm`. Do not edit by hand; run `yarn gen:cli`. -->
 ## `retask project list`
 
-List projects in workspace
+List projects in workspace. --fields keeps only the listed output fields, in order (@short: project_id, workspace_id, key, name)
 
-**Flags:** `--archived`
+**Flags:** `--archived`, `--fields`
 
 ```bash
 retask project list
@@ -68,7 +68,9 @@ retask project delete <project-id>
 
 ## `retask project member list`
 
-List project members
+List project members. --fields keeps only the listed output fields, in order (@short: project_member_id, project_id, member)
+
+**Flags:** `--fields`
 
 ```bash
 retask project member list <project-id>

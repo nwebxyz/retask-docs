@@ -16,9 +16,9 @@ retask file upload ./report.pdf --task <task-id>
 
 ## `retask file list`
 
-List files in the workspace, optionally filtered by attached resource or author
+List files in the workspace, optionally filtered by attached resource or author. --fields keeps only the listed output fields, in order (@short: file_id, workspace_id, file_name)
 
-**Flags:** `--target`, `--created-by`
+**Flags:** `--target`, `--created-by`, `--fields`
 
 ```bash
 retask file list --target nweb:retask-task:task:<task-id>

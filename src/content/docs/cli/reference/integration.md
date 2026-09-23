@@ -6,7 +6,9 @@ description: Integration commands for the Retask CLI.
 <!-- AUTO-GENERATED from `retask help-llm`. Do not edit by hand; run `yarn gen:cli`. -->
 ## `retask integration provider list`
 
-List integration providers
+List integration providers. --fields keeps only the listed output fields, in order (@short: provider_id, name)
+
+**Flags:** `--fields`
 
 ```bash
 retask integration provider list
@@ -22,9 +24,9 @@ retask integration provider get <provider-id>
 
 ## `retask integration list`
 
-List integrations
+List integrations. --fields keeps only the listed output fields, in order (@short: integration_id, workspace_id, provider_id)
 
-**Flags:** `--provider-id`
+**Flags:** `--provider-id`, `--fields`
 
 ```bash
 retask integration list --provider-id github

@@ -24,7 +24,9 @@ retask customer profile set --name Alice --timezone America/New_York
 
 ## `retask customer list`
 
-List customers (admin only)
+List customers (admin only). --fields keeps only the listed output fields, in order (@short: customer_id, name)
+
+**Flags:** `--fields`
 
 ```bash
 retask customer list

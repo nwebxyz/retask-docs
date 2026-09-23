@@ -30,7 +30,9 @@ retask auth whoami
 
 ## `retask auth pat list`
 
-List PATs for current user
+List PATs for current user. --fields keeps only the listed output fields, in order (@short: pat_id, workspace_id, name)
+
+**Flags:** `--fields`
 
 ```bash
 retask auth pat list
