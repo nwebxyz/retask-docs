@@ -116,7 +116,7 @@ retask sandbox session delete <session-id>
 
 Connect this machine as a Private VM sandbox (long-running). Logs go to the TUI (stderr when headless) and to retask.log in the current folder, which rotates into retask.log.1 ... retask.log.N. Session folders are created in the current directory and recorded in sandbox_<sandbox-id>.json. Stopping a session, the sandbox, or this command leaves folders on disk; --retention deletes those older than its window (checked hourly), and "off" disables it. Live sessions are never deleted. With --auto-upgrade 1h (default), it runs "retask upgrade" as its first step, then re-checks on that interval and upgrades+restarts itself once no session is active; "off" disables it
 
-**Flags:** `--mode`, `--auto-open`, `--no-auto-respond`, `--retention`, `--session-buffer`, `--auto-upgrade`, `--log-file`, `--no-log-file`, `--log-max-size`, `--log-backups`, `--no-log-path`
+**Flags:** `--mode`, `--auto-open`, `--no-auto-respond`, `--retention`, `--session-buffer`, `--auto-upgrade`, `--max-sessions`, `--log-file`, `--no-log-file`, `--log-max-size`, `--log-backups`, `--no-log-path`
 
 ```bash
 retask sandbox connect <sandbox-id> --retention 30d
