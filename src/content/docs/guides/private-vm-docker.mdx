@@ -1,6 +1,6 @@
 ---
 title: Private VM with Docker
-description: Run a Private VM sandbox in a Docker container, one isolated machine per workspace, with the Retask CLI, Claude Code, Codex and Antigravity already installed.
+description: Run a Private VM sandbox in a Docker container, one isolated machine per workspace. The full image comes with the Retask CLI, Claude Code, Codex and Antigravity installed; slim has just the essentials.
 ---
 
 import { Aside, Steps } from '@astrojs/starlight/components';
@@ -27,6 +27,21 @@ machine of its own.
   the machine. Use Docker when the workspaces belong to different clients or
   teams, or when sessions shouldn't see your personal files.
 </Aside>
+
+## Full or slim
+
+The image comes in two versions, released together. Use **full** unless you
+have a reason not to.
+
+| | Full: `retask-vm:latest` (default) | Slim: `retask-vm:slim` |
+| --- | --- | --- |
+| **What's inside** | Everything in slim, plus Claude Code, Codex, Antigravity CLI, Node.js, Playwright with Chromium, Python and common dev tools | Ubuntu, the Retask CLI, git, GitHub CLI, GitLab CLI, curl, wget, jq |
+| **Download** | About 1.4 GB | About 0.1 GB |
+| **Agents** | Installed; sign in and go | Install the ones you use in [`startup.sh`](#customize-it-with-startupsh) |
+| **Good for** | Most setups | Small machines or slow connections, or teams that bring their own tool set |
+
+Both work the same way. Every command on this page uses full; to use slim,
+replace `retask-vm:latest` with `retask-vm:slim`.
 
 ## Before you start
 
@@ -70,6 +85,8 @@ machine of its own.
    The sandbox page shows this command with your IDs filled in, under
    **How to connect → Docker**.
 
+   - `ghcr.io/nwebxyz/retask-vm:latest` is the full image. Use
+     `ghcr.io/nwebxyz/retask-vm:slim` for [slim](#full-or-slim).
    - `-e NWEB_API_KEY` with no value copies the token from your shell, so it
      never shows up in the command or your shell history. It is never written to
      disk inside the container either.
@@ -93,6 +110,9 @@ machine of its own.
    Do the same for anything else that needs an account, such as
    `docker exec -it retask-acme gh auth login`. Sign-ins are saved in the
    folder, so they survive restarts and image upgrades.
+
+   On slim, install an agent first (see [Customize it with
+   startup.sh](#customize-it-with-startupsh)), then sign in the same way.
 
 </Steps>
 
@@ -150,6 +170,14 @@ git config --global user.name "Acme Agent"
 export GOPATH="$HOME/go"
 ```
 
+On slim, this is where agents go. For example, Claude Code's native installer
+puts it in your folder, so it installs once and stays:
+
+```bash
+# ~/retask/acme/startup.sh (slim)
+command -v claude >/dev/null || curl -fsSL https://claude.ai/install.sh | bash
+```
+
 A failing step is logged and the sandbox still starts. Teams that want the same
 setup everywhere can build their own image on top of `retask-vm` and add
 scripts to `/etc/retask/startup.d/`. See the
@@ -163,7 +191,7 @@ scripts to `/etc/retask/startup.d/`. See the
 | Take the sandbox offline | `docker stop retask-acme` |
 | Bring it back | `docker start retask-acme` |
 | Open a shell inside | `docker exec -it retask-acme bash` |
-| Move to a newer image | `docker pull ghcr.io/nwebxyz/retask-vm:latest`, `docker rm -f retask-acme`, then run step 2 again. Everything in the folder carries over. |
+| Move to a newer image, or switch between full and slim | `docker pull` the image, `docker rm -f retask-acme`, then run step 2 again with that image. Everything in the folder carries over. |
 
 ## Configuration
 
@@ -178,16 +206,18 @@ scripts to `/etc/retask/startup.d/`. See the
 
 ## What's in the image
 
-| Group | Tools |
-| --- | --- |
-| AI agents | Claude Code, Codex, Antigravity CLI (`agy`) |
-| JavaScript | nvm, Node.js LTS, npm, pnpm, yarn, bun, TypeScript, tsx |
-| Browser automation | Playwright with Chromium, `playwright-cli` |
-| Git | git, git-lfs, GitHub CLI (`gh`), GitLab CLI (`glab`) |
-| Python | python3, pip, pipx, uv |
-| Shell | curl, wget, jq, yq, ripgrep, fd, fzf, tmux, vim, nano, build-essential |
+| Group | Tools | Full | Slim |
+| --- | --- | --- | --- |
+| Retask | Retask CLI, upgraded on every start | ✓ | ✓ |
+| Git | git, git-lfs, GitHub CLI (`gh`), GitLab CLI (`glab`) | ✓ | ✓ |
+| Basics | curl, wget, jq, nano, unzip, ssh, sudo | ✓ | ✓ |
+| AI agents | Claude Code, Codex, Antigravity CLI (`agy`) | ✓ | |
+| JavaScript | nvm, Node.js LTS, npm, pnpm, yarn, bun, TypeScript, tsx | ✓ | |
+| Browser automation | Playwright with Chromium, `playwright-cli` | ✓ | |
+| Python | python3, pip, pipx, uv | ✓ | |
+| Shell | yq, ripgrep, fd, fzf, tmux, vim, build-essential | ✓ | |
 
-Browser automation works out of the box, headless. Sessions can drive pages
+In the full image, browser automation works out of the box, headless. Sessions can drive pages
 and capture screenshots with `playwright-cli`, `playwright screenshot`, or a
 script that calls `require('playwright')` from any folder:
 
@@ -201,11 +231,17 @@ screenshot a dev server it starts there. To reach an app running on your own
 computer, use `host.docker.internal` (on Linux, add
 `--add-host=host.docker.internal:host-gateway` to `docker run`).
 
-Tags take the form `<toolset>-ubuntu<release>`, such as `1.0.0-ubuntu26.04`.
-The tool-set version goes up whenever the tool set changes. Use `latest` to
-follow every release, or pin an exact tag for a setup that never changes under
-you. The Retask CLI isn't in the tag because the container upgrades it on every
-start.
+### Tags
+
+Tags take the form `<toolset>-ubuntu<release>`, with `-slim` on the end for
+slim. The tool-set version goes up whenever either tool set changes. The Retask
+CLI isn't in the tag because the container upgrades it on every start.
+
+| Full | Slim | Changes |
+| --- | --- | --- |
+| `1.0.0-ubuntu26.04` | `1.0.0-ubuntu26.04-slim` | Never. Pin this for a setup that never changes under you. |
+| `1-ubuntu26.04` | `1-ubuntu26.04-slim` | With compatible releases |
+| `latest` | `slim` | With every release |
 
 ## How isolated is it?
 
