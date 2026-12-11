@@ -1,0 +1,276 @@
+---
+title: Private VM with Docker
+description: Run a Private VM sandbox in a Docker container, one isolated machine per workspace. The full image comes with the Retask CLI, Claude Code, Codex and Antigravity installed; slim has just the essentials.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+A [Private VM](/guides/private-vm/) doesn't have to be your whole machine. The
+**`retask-vm`** Docker image is a ready-made Private VM: Ubuntu with the Retask
+CLI, the main AI coding agents and the usual dev tools installed. Run one
+container per workspace, each from its own folder, and every workspace gets a
+machine of its own.
+
+## Two ways to connect a Private VM
+
+| | Retask CLI only | Docker image |
+| --- | --- | --- |
+| **Setup** | Install the CLI, agents and tools on the machine yourself | Install Docker, run one command |
+| **What sessions can reach** | Everything on the machine: your files and other workspaces' session folders | Only the container and its own folder |
+| **Several workspaces** | One `connect` per workspace, all sharing the machine | One container per workspace, isolated from each other |
+| **Tools** | Whatever the machine has | A preinstalled tool set; add more in `startup.sh` |
+
+<Aside type="caution" title="Running the CLI for several workspaces shares one machine">
+  With the CLI only, every workspace's sessions run as you, on your machine.
+  A session started in one workspace can read the code of every other
+  workspace connected there, and anything else your user account can reach on
+  the machine. Use Docker when the workspaces belong to different clients or
+  teams, or when sessions shouldn't see your personal files.
+</Aside>
+
+## Full or slim
+
+The image comes in two versions, released together. Use **full** unless you
+have a reason not to.
+
+| | Full: `retask-vm:latest` (default) | Slim: `retask-vm:slim` |
+| --- | --- | --- |
+| **What's inside** | Everything in slim, plus Claude Code, Codex, Antigravity CLI, Node.js, Playwright with Chromium, Python and common dev tools | Ubuntu, the Retask CLI, git, GitHub CLI, GitLab CLI, curl, wget, jq |
+| **Download** | About 1.4 GB | About 0.1 GB |
+| **Agents** | Installed; sign in and go | Install the ones you use in [`startup.sh`](#customize-it-with-startupsh) |
+| **Good for** | Most setups | Small machines or slow connections, or teams that bring their own tool set |
+
+Both work the same way. Every command on this page uses full; to use slim,
+replace `retask-vm:latest` with `retask-vm:slim`.
+
+## Before you start
+
+- **Docker:** Docker Desktop on macOS or Windows, Docker Engine on Linux.
+- **A Private VM sandbox** in the workspace. Create one as in
+  [Create the sandbox](/guides/private-vm/#1-create-the-sandbox), then copy its
+  ID from the sandbox page.
+- **A personal access token** from
+  <a href="https://app.retask.work/access-tokens" target="_blank" rel="noopener noreferrer">app.retask.work/access-tokens</a>.
+
+## Start a container
+
+<Steps>
+
+1. **Export your token, once.** One token works for all your workspaces, so
+   export it once and every container you start reuses it.
+
+   ```bash
+   # Set NWEB_API_KEY once; every workspace's container uses it
+   export NWEB_API_KEY="nweb_pat_..."
+   ```
+
+   Add the line to your shell profile (`~/.zshrc`, `~/.bashrc`) to keep it
+   across terminals.
+
+2. **Start the container from the workspace's folder.**
+
+   ```bash
+   # cd to the workspace's folder (every workspace gets its own folder)
+   mkdir -p ~/retask/acme && cd ~/retask/acme
+
+   # Start the container
+   docker run -dit --name retask-acme --restart unless-stopped \
+     -e NWEB_API_KEY \
+     -e NWEB_WORKSPACE_ID=<workspace-id> \
+     -e RETASK_SANDBOX_ID=<sandbox-id> \
+     -v "$PWD":/home/retask \
+     ghcr.io/nwebxyz/retask-vm:latest
+   ```
+
+   The sandbox page shows this command with your IDs filled in, under
+   **How to connect → Docker**.
+
+   - `ghcr.io/nwebxyz/retask-vm:latest` is the full image. Use
+     `ghcr.io/nwebxyz/retask-vm:slim` for [slim](#full-or-slim).
+   - `-e NWEB_API_KEY` with no value copies the token from your shell, so it
+     never shows up in the command or your shell history. It is never written to
+     disk inside the container either.
+   - `-v "$PWD":/home/retask` makes the folder the container's home folder.
+     Agent sign-ins, git settings and session folders all live there.
+   - `--restart unless-stopped` brings the sandbox back after a crash or a reboot.
+   - `NWEB_WORKSPACE_ID` is optional. Without it, Retask uses your only
+     workspace. If you have several, it asks which one: run
+     `docker attach retask-acme`, pick one, then detach with `Ctrl-P` `Ctrl-Q`.
+     The choice is saved in the folder.
+
+3. **Sign in to the agents your sessions use.** A session can't complete a
+   sign-in for you, so do it once per folder:
+
+   ```bash
+   docker exec -it retask-acme claude
+   docker exec -it retask-acme codex login --device-auth
+   docker exec -it retask-acme agy login --no-browser
+   ```
+
+   Do the same for anything else that needs an account, such as
+   `docker exec -it retask-acme gh auth login`. Sign-ins are saved in the
+   folder, so they survive restarts and image upgrades.
+
+   On slim, install an agent first (see [Customize it with
+   startup.sh](#customize-it-with-startupsh)), then sign in the same way.
+
+</Steps>
+
+The sandbox goes **Ready** in the app within a few seconds. Follow along with
+`docker logs -f retask-acme`.
+
+## Serving several workspaces
+
+Repeat step 2 for each workspace, with its own folder, container name, workspace
+ID and sandbox ID. The exported token is shared:
+
+```bash
+export NWEB_API_KEY="nweb_pat_..."   # once
+
+cd ~/retask/acme
+docker run -dit --name retask-acme --restart unless-stopped \
+  -e NWEB_API_KEY -e NWEB_WORKSPACE_ID=<acme-id> -e RETASK_SANDBOX_ID=<acme-sandbox-id> \
+  -v "$PWD":/home/retask ghcr.io/nwebxyz/retask-vm:latest
+
+cd ~/retask/beta
+docker run -dit --name retask-beta --restart unless-stopped \
+  -e NWEB_API_KEY -e NWEB_WORKSPACE_ID=<beta-id> -e RETASK_SANDBOX_ID=<beta-sandbox-id> \
+  -v "$PWD":/home/retask ghcr.io/nwebxyz/retask-vm:latest
+```
+
+**Never start two containers from the same folder.** The folder is what keeps
+them apart: two containers sharing one would share sign-ins, session folders and
+logs, and each could read the other's code.
+
+## What happens when it starts
+
+Every time the container starts, it:
+
+1. Matches its `retask` user to the owner of your folder, so files it creates on
+   a Linux host belong to you.
+2. On first start, adds shell dotfiles and a `startup.sh` to the folder.
+3. Runs your `startup.sh`.
+4. Runs `retask upgrade`, so the CLI is always current.
+5. Signs in and runs `retask sandbox connect`. Session folders go to
+   `~/sessions` in your folder.
+
+While it runs, the CLI checks for a new release every hour and upgrades itself
+when no session is active.
+
+## Customize it with startup.sh
+
+`startup.sh` in your folder runs on every start, before `retask upgrade`.
+Anything you `export` there reaches every session. The `retask` user has
+passwordless `sudo`, so you can install packages too:
+
+```bash
+# ~/retask/acme/startup.sh
+sudo apt-get update -qq && sudo apt-get install -y -qq golang-go
+git config --global user.name "Acme Agent"
+export GOPATH="$HOME/go"
+```
+
+On slim, this is where agents go. For example, Claude Code's native installer
+puts it in your folder, so it installs once and stays:
+
+```bash
+# ~/retask/acme/startup.sh (slim)
+command -v claude >/dev/null || curl -fsSL https://claude.ai/install.sh | bash
+```
+
+A failing step is logged and the sandbox still starts. Teams that want the same
+setup everywhere can build their own image on top of `retask-vm` and add
+scripts to `/etc/retask/startup.d/`. See the
+[image README](https://github.com/nwebxyz/retask-cli/tree/main/docker).
+
+## Day-to-day commands
+
+| To | Run |
+| --- | --- |
+| Watch the connection log | `docker logs -f retask-acme` |
+| Take the sandbox offline | `docker stop retask-acme` |
+| Bring it back | `docker start retask-acme` |
+| Open a shell inside | `docker exec -it retask-acme bash` |
+| Move to a newer image, or switch between full and slim | `docker pull` the image, `docker rm -f retask-acme`, then run step 2 again with that image. Everything in the folder carries over. |
+
+## Configuration
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `RETASK_SANDBOX_ID` | Yes | The Private VM sandbox to connect. |
+| `NWEB_API_KEY` | Yes | Your personal access token. Pass it with `-e NWEB_API_KEY`. |
+| `NWEB_WORKSPACE_ID` | No | The sandbox's workspace. See step 2 for what happens without it. |
+| `RETASK_CONNECT_ARGS` | No | Extra [`sandbox connect`](/cli/reference/sandbox/) flags, e.g. `--max-sessions 5 --retention 7d`. |
+| `RETASK_SESSIONS_DIR` | No | Where session folders go. Default `~/sessions`. |
+| `PUID` / `PGID` | No | User and group ID to run as. Default: your folder's owner. |
+
+## What's in the image
+
+| Group | Tools | Full | Slim |
+| --- | --- | --- | --- |
+| Retask | Retask CLI, upgraded on every start | ✓ | ✓ |
+| Git | git, git-lfs, GitHub CLI (`gh`), GitLab CLI (`glab`) | ✓ | ✓ |
+| Basics | curl, wget, jq, nano, unzip, sudo | ✓ | ✓ |
+| AI agents | Claude Code, Codex, Antigravity CLI (`agy`) | ✓ | |
+| JavaScript | nvm, Node.js LTS, npm, pnpm, yarn, bun, TypeScript, tsx | ✓ | |
+| Browser automation | Playwright with Chromium, `playwright-cli` | ✓ | |
+| Python | python3, pip, pipx, uv | ✓ | |
+| Shell | yq, ripgrep, fd, fzf, tmux, vim, build-essential | ✓ | |
+
+Neither image has an SSH client, so git works over HTTPS. Sessions clone
+repositories over HTTPS even when the sandbox lists a `git@` URL.
+
+In the full image, browser automation works out of the box, headless. Sessions can drive pages
+and capture screenshots with `playwright-cli`, `playwright screenshot`, or a
+script that calls `require('playwright')` from any folder:
+
+```bash
+playwright-cli open https://example.com
+playwright-cli screenshot --filename=example.png
+```
+
+Inside the container, `localhost` is the container itself. A session can
+screenshot a dev server it starts there. To reach an app running on your own
+computer, use `host.docker.internal` (on Linux, add
+`--add-host=host.docker.internal:host-gateway` to `docker run`).
+
+### Tags
+
+Tags take the form `<toolset>-ubuntu<release>`, with `-slim` on the end for
+slim. The tool-set version goes up whenever either tool set changes. The Retask
+CLI isn't in the tag because the container upgrades it on every start.
+
+| Full | Slim | Changes |
+| --- | --- | --- |
+| `1.0.0-ubuntu26.04` | `1.0.0-ubuntu26.04-slim` | Never. Pin this for a setup that never changes under you. |
+| `1-ubuntu26.04` | `1-ubuntu26.04-slim` | With compatible releases |
+| `latest` | `slim` | With every release |
+
+## How isolated is it?
+
+Each container has its own filesystem, users and processes. Sessions in one
+container can't see your other folders, other containers, or your own files.
+
+Two things still hold, as with any [Private VM](/guides/private-vm/#what-the-machines-owner-can-see):
+
+- **You, the machine's owner, can see in.** Anyone who can run `docker` on the
+  machine can open a shell in any container and read its folder.
+- **The network is shared.** A container reaches whatever the machine can
+  reach: your local network, a VPN, internal services.
+
+## Troubleshooting
+
+**The container keeps restarting.** Run `docker logs retask-acme`. The last
+line says what's missing:
+
+- `RETASK_SANDBOX_ID is not set`: add `-e RETASK_SANDBOX_ID=<sandbox-id>`.
+- `NWEB_API_KEY is not set`: export the token in the shell you ran
+  `docker run` from, then start the container again.
+- `could not pick a workspace`: add `-e NWEB_WORKSPACE_ID=<workspace-id>`, or
+  keep `-it` in the command and pick one with `docker attach`.
+
+**The agent starts, then asks you to sign in.** That agent isn't signed in for
+this folder yet. Run the step 3 command for it, then start a new session.
+
+**Files in the folder belong to the wrong user on Linux.** Pass your own IDs:
+`-e PUID=$(id -u) -e PGID=$(id -g)`.

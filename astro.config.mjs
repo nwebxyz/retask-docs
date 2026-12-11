@@ -48,6 +48,7 @@ export default defineConfig({
             { label: 'Sandboxes', slug: 'guides/sandboxes' },
             { label: 'Private VM sandboxes', slug: 'guides/private-vm' },
             { label: 'Private VM quickstart', slug: 'guides/private-vm-quickstart' },
+            { label: 'Private VM with Docker', slug: 'guides/private-vm-docker' },
             { label: 'Sessions', slug: 'guides/sessions' },
             { label: 'Integrations', slug: 'guides/integrations' },
           ],
