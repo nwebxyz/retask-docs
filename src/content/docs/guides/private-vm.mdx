@@ -8,7 +8,9 @@ import PrivateVmLanes from '../../../components/PrivateVmLanes.astro';
 
 <Aside type="tip" title="Only have 5 minutes?">
   Follow the [quickstart](/guides/private-vm-quickstart/) for just the
-  commands. Come back here for the why and the details.
+  commands. Come back here for the why and the details. To run the Private VM
+  in an isolated Docker container instead of directly on your machine, see
+  [Private VM with Docker](/guides/private-vm-docker/).
 </Aside>
 
 A **Private VM** is a machine you own — a laptop, a workstation under a desk, a
@@ -73,6 +75,12 @@ environment as the first.
    Check its sleep settings: a laptop that suspends drops the connection.
 
 </Steps>
+
+<Aside type="note" title="Rather not set up the machine itself?">
+  The [`retask-vm` Docker image](/guides/private-vm-docker/) comes with the
+  Retask CLI, Claude Code, Codex, Antigravity and common dev tools installed.
+  Sessions run inside the container, not directly on your machine.
+</Aside>
 
 ## 1. Create the sandbox
 
@@ -198,11 +206,14 @@ Every flag is in the [`sandbox connect` reference](/cli/reference/sandbox/).
 ### Serving more than one workspace
 
 One machine can back a Private VM in several workspaces at once — useful if you
-consult for more than one client, or keep work and side projects apart.
+consult for more than one client, or keep work and side projects apart. Create a
+sandbox in each workspace, then connect them in one of two ways.
 
-Create a sandbox in each workspace, then run one `connect` per sandbox, each
-using the [profile](/cli/getting-started/#multiple-workspaces) you logged that
-workspace in under:
+#### With the Retask CLI only
+
+Run one `connect` per sandbox, each using the
+[profile](/cli/getting-started/#multiple-workspaces) you logged that workspace
+in under:
 
 ```bash
 # In ~/retask/acme
@@ -215,6 +226,32 @@ retask sandbox connect <beta-sandbox-id> --profile beta
 Give each one **its own folder**. Session folders and `retask.log` are created
 in the working directory, so two connects started from the same place would pile
 their sessions together and write over each other's logs.
+
+<Aside type="caution" title="Workspaces on one machine can see each other">
+  Separate folders keep sessions tidy, but they aren't a boundary. Every session
+  runs as you, on your machine. A session in one workspace can read the other
+  workspaces' code, and anything else on the machine your user account can reach.
+  Only connect workspaces this way if everyone in them may see all of it.
+</Aside>
+
+#### With Docker, isolated
+
+Run each workspace's Private VM in its own
+[`retask-vm` container](/guides/private-vm-docker/), each started from its own
+folder. A container only sees its own folder, so one workspace's sessions can't
+reach another workspace's code or your files:
+
+```bash
+# Export your token once; every container reuses it
+export NWEB_API_KEY="nweb_pat_..."
+
+# In ~/retask/acme (every workspace gets its own folder)
+docker run -dit --name retask-acme --restart unless-stopped \
+  -e NWEB_API_KEY -e NWEB_WORKSPACE_ID=<acme-id> -e RETASK_SANDBOX_ID=<acme-sandbox-id> \
+  -v "$PWD":/home/retask ghcr.io/nwebxyz/retask-vm:latest
+```
+
+See [Private VM with Docker](/guides/private-vm-docker/) for the full setup.
 
 <Aside type="tip" title="A dropped connection is not a lost session">
   Network trouble doesn't stop a running agent. Both lanes reconnect on their
