@@ -210,12 +210,15 @@ scripts to `/etc/retask/startup.d/`. See the
 | --- | --- | --- | --- |
 | Retask | Retask CLI, upgraded on every start | ✓ | ✓ |
 | Git | git, git-lfs, GitHub CLI (`gh`), GitLab CLI (`glab`) | ✓ | ✓ |
-| Basics | curl, wget, jq, nano, unzip, ssh, sudo | ✓ | ✓ |
+| Basics | curl, wget, jq, nano, unzip, sudo | ✓ | ✓ |
 | AI agents | Claude Code, Codex, Antigravity CLI (`agy`) | ✓ | |
 | JavaScript | nvm, Node.js LTS, npm, pnpm, yarn, bun, TypeScript, tsx | ✓ | |
 | Browser automation | Playwright with Chromium, `playwright-cli` | ✓ | |
 | Python | python3, pip, pipx, uv | ✓ | |
 | Shell | yq, ripgrep, fd, fzf, tmux, vim, build-essential | ✓ | |
+
+Neither image has an SSH client, so git works over HTTPS. Sessions clone
+repositories over HTTPS even when the sandbox lists a `git@` URL.
 
 In the full image, browser automation works out of the box, headless. Sessions can drive pages
 and capture screenshots with `playwright-cli`, `playwright screenshot`, or a
